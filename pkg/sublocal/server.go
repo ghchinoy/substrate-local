@@ -50,6 +50,49 @@ func deterministicUUID(seed string) string {
 	return fmt.Sprintf("%x-%x-%x-%x-%x", sum[0:4], sum[4:6], sum[6:8], sum[8:10], sum[10:16])
 }
 
+func allocateLoopbackPort() (int, error) {
+	lis, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return 0, err
+	}
+	port := lis.Addr().(*net.TCPAddr).Port
+	_ = lis.Close()
+	return port, nil
+}
+
+// resolveContainerEndpoint prefers a published loopback port (127.0.0.1:<port>)
+// over a container bridge IP (e.g. 192.168.64.x) so host dialing works reliably
+// even when macOS Local Network Privacy blocks RFC1918 connections.
+func resolveContainerEndpoint(insp *ContainerInspectResult, containerPort int) string {
+	if insp == nil {
+		return ""
+	}
+	var fallbackPub string
+	for _, pp := range insp.Configuration.PublishedPorts {
+		if pp.HostPort <= 0 {
+			continue
+		}
+		host := strings.TrimSpace(pp.HostAddress)
+		if host == "" || host == "0.0.0.0" || host == "::" {
+			host = "127.0.0.1"
+		}
+		ep := fmt.Sprintf("%s:%d", host, pp.HostPort)
+		if pp.ContainerPort == containerPort {
+			return ep
+		}
+		if fallbackPub == "" {
+			fallbackPub = ep
+		}
+	}
+	if fallbackPub != "" {
+		return fallbackPub
+	}
+	if len(insp.Status.Networks) > 0 {
+		return CleanIPv4(insp.Status.Networks[0].IPv4Address)
+	}
+	return ""
+}
+
 // ActorRecord holds state for a managed actor in the local Control plane.
 type ActorRecord struct {
 	Atespace           string
@@ -700,8 +743,14 @@ func (s *Server) ResumeActor(ctx context.Context, req *ateapipb.ResumeActorReque
 		freshContainer = true
 		// Run fresh container
 		runArgs := []string{"run", "--progress", "none", "-d", "--name", actor.ContainerName}
-		if s.cfg.Runtime == RuntimePodman && actor.Port > 0 {
-			runArgs = append(runArgs, "-p", fmt.Sprintf("127.0.0.1::%d", actor.Port))
+		if actor.Port > 0 {
+			if s.cfg.Runtime == RuntimePodman {
+				runArgs = append(runArgs, "-p", fmt.Sprintf("127.0.0.1::%d", actor.Port))
+			} else if hostPort, err := allocateLoopbackPort(); err == nil {
+				// Publish actor port on 127.0.0.1 so host-to-container dialing
+				// never trips macOS Local Network Privacy on RFC1918 vmnet IPs.
+				runArgs = append(runArgs, "-p", fmt.Sprintf("127.0.0.1:%d:%d", hostPort, actor.Port))
+			}
 		}
 		initImg := tmpl.InitImage
 		if initImg == "" {
@@ -764,10 +813,7 @@ func (s *Server) ResumeActor(ctx context.Context, req *ateapipb.ResumeActorReque
 		return nil, status.Errorf(codes.Internal, "failed to inspect container %q: %v", actor.ContainerName, err)
 	}
 
-	var ip string
-	if len(insp.Status.Networks) > 0 {
-		ip = CleanIPv4(insp.Status.Networks[0].IPv4Address)
-	}
+	ip := resolveContainerEndpoint(insp, actor.Port)
 	if ip == "" {
 		ip = "127.0.0.1"
 	}

@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Astro Starlight documentation site under `site/` (`make site-dev`, `make site-build`) with single-source-of-truth doc/diagram sync (`site/scripts/sync-docs.mjs`), Starlight theme-aware Lustrous Graphviz diagrams, `starlight-llms-txt` (`llms.txt` / `llms-full.txt`), Pagefind search, and GitHub Pages deployment (`.github/workflows/deploy-site.yml`) [`substrate-local-kb2`].
 
+### Fixed
+
+- Publish Apple `container` actor ports on loopback (`-p 127.0.0.1:<ephemeralPort>:<actorPort>`) and prefer published loopback endpoints over RFC1918 `vmnet` IPs (`192.168.64.x`) so host-to-container dialing never trips macOS Local Network Privacy (`connect: no route to host`) when launched from IDEs or agent harnesses.
+
 ## [0.2.0] - 2026-11-25
 
 ### Added

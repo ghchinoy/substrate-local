@@ -307,6 +307,34 @@ func TestCleanIPv4(t *testing.T) {
 	}
 }
 
+func TestResolveContainerEndpoint(t *testing.T) {
+	withPublished := &ContainerInspectResult{}
+	withPublished.Configuration.PublishedPorts = []struct {
+		HostAddress   string `json:"hostAddress"`
+		HostPort      int    `json:"hostPort"`
+		ContainerPort int    `json:"containerPort"`
+		Proto         string `json:"proto"`
+	}{
+		{HostAddress: "127.0.0.1", HostPort: 54321, ContainerPort: 80, Proto: "tcp"},
+	}
+	withPublished.Status.Networks = []struct {
+		Hostname    string `json:"hostname"`
+		IPv4Address string `json:"ipv4Address"`
+		IPv4Gateway string `json:"ipv4Gateway"`
+	}{
+		{IPv4Address: "192.168.64.9/24"},
+	}
+	if got := resolveContainerEndpoint(withPublished, 80); got != "127.0.0.1:54321" {
+		t.Errorf("resolveContainerEndpoint(withPublished) = %q, want 127.0.0.1:54321", got)
+	}
+
+	vmnetOnly := &ContainerInspectResult{}
+	vmnetOnly.Status.Networks = withPublished.Status.Networks
+	if got := resolveContainerEndpoint(vmnetOnly, 80); got != "192.168.64.9" {
+		t.Errorf("resolveContainerEndpoint(vmnetOnly) = %q, want 192.168.64.9", got)
+	}
+}
+
 func TestControlServer_TemplateDeduplicationAndEgressPolicy(t *testing.T) {
 	runner := &mockRunner{created: make(map[string]bool)}
 	cfg := DefaultConfig()
