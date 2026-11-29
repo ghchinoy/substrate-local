@@ -8,9 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-29
+
 ### Added
 
-- Astro Starlight documentation site under `site/` (`make site-dev`, `make site-build`) with single-source-of-truth doc/diagram sync (`site/scripts/sync-docs.mjs`), Starlight theme-aware Lustrous Graphviz diagrams, `starlight-llms-txt` (`llms.txt` / `llms-full.txt`), Pagefind search, and GitHub Pages deployment (`.github/workflows/deploy-site.yml`) [`substrate-local-kb2`].
+- Astro Starlight documentation site under `site/` (`make site-dev`, `make site-build`) with single-source-of-truth doc/diagram sync (`site/scripts/sync-docs.mjs`), gBreeze Material 3 + self-hosted Google Sans Flex/Code typography, Starlight theme-aware Lustrous Graphviz diagrams, `starlight-llms-txt` (`llms.txt` / `llms-full.txt`), Pagefind search, and GitHub Pages deployment (`.github/workflows/deploy-site.yml`) [`substrate-local-kb2`].
 
 ### Fixed
 
@@ -40,6 +42,7 @@ _Initial release._
 - Dual-theme (`light`/`dark` WebP) Lustrous Graphviz architecture, lifecycle/snapshot, and dual-cluster mobility diagrams (`docs/diagrams/`, `make diagrams`) embedded in `README.md` and `docs/architecture.md` [`substrate-local-0rq`].
 - Upstream drift tracking via `TestControlServerCoverage` (reflection + AST `ateapi/v1.ControlServer` RPC guard) and `scripts/check-substrate-drift.sh` (`make check-drift` + weekly `.github/workflows/drift.yml`) comparing pinned `go.ate.dev/substrate` and `google/ax` releases [`substrate-local-2mm`].
 
-[Unreleased]: https://github.com/ghchinoy/substrate-local/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/ghchinoy/substrate-local/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/ghchinoy/substrate-local/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/ghchinoy/substrate-local/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ghchinoy/substrate-local/releases/tag/v0.1.0
